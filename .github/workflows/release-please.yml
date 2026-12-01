@@ -22,7 +22,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
-  build-release:
+  build:
     needs: release-please
     uses: ./.github/workflows/build.yml
     with:
