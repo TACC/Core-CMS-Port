@@ -12,7 +12,8 @@ def projects_browser_snippet_html() -> str:
 \timport {{renderBrowser}} from "https://esm.sh/@xras/projects-browser";
 
 \trenderBrowser({{
-\t\tapi_url: "{PROJECTS_BROWSER_API_URL}"
+\t\tapi_url: "{PROJECTS_BROWSER_API_URL}",
+\t\tdisable_bootstrap: true
 \t}});
 </script>'''
 

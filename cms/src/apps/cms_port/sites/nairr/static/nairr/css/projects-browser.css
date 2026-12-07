@@ -1,0 +1,55 @@
+/* XRAS projects browser renders react-bootstrap (Bootstrap 5) markup in the
+   light DOM (`disable_bootstrap`). Core uses Bootstrap 4, which lacks these. */
+
+/* Renamed utilities (Bootstrap 5 → 4) */
+#projects_browser_app .me-2 { margin-right: 0.5rem; }
+#projects_browser_app .fw-bold { font-weight: 700; }
+#projects_browser_app .fst-italic { font-style: italic; }
+
+/* Collapse */
+#projects_browser_app .collapse:not(.show) { display: none; }
+#projects_browser_app .collapsing {
+  height: 0;
+  overflow: hidden;
+  transition: height 0.35s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  #projects_browser_app .collapsing { transition: none; }
+}
+
+/* Accordion */
+#projects_browser_app .accordion-item {
+  border: 1px solid rgba(0, 0, 0, 0.125);
+}
+#projects_browser_app .accordion-item:not(:first-of-type) { border-top: 0; }
+#projects_browser_app .accordion-header { margin: 0; }
+#projects_browser_app .accordion-button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 1rem 1.25rem;
+  text-align: left;
+  color: inherit;
+  background-color: transparent;
+  border: 0;
+  border-radius: 0;
+}
+#projects_browser_app .accordion-button:not(.collapsed) {
+  background-color: rgba(0, 0, 0, 0.03);
+}
+#projects_browser_app .accordion-button::after {
+  content: "";
+  flex-shrink: 0;
+  width: 0.6em;
+  height: 0.6em;
+  margin-left: auto;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.2s ease-in-out;
+}
+#projects_browser_app .accordion-button:not(.collapsed)::after {
+  transform: rotate(-135deg);
+}
+#projects_browser_app .accordion-body { padding: 1rem 1.25rem; }

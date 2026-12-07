@@ -38,6 +38,10 @@ PORTAL_STYLES = [
         'is_remote': False,
         'path': 'nairr/css/fix-blog-grid.css',
     },
+    {
+        'is_remote': False,
+        'path': 'nairr/css/projects-browser.css',
+    },
 ]
 ```
 
