@@ -106,7 +106,7 @@ PAGE_SPECS = [
         parent_slug='opportunities',
     ),
     PageSpec(
-        'pilotresources',
+        'pilotresources-legacy',
         'Open Data, Models, and More',
         'standard.html',
         'pilotresources',
