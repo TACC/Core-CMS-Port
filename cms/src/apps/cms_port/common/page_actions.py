@@ -135,6 +135,17 @@ def _clear_content(page, language):
     return placeholder
 
 
+def _sync_titles(draft, spec, language):
+    """Reset the draft's title (and menu title, if the spec sets one) to the registry's."""
+    title = draft.get_title_obj(language)
+    fields = ['title']
+    title.title = spec.title
+    if spec.menu_title:
+        title.menu_title = spec.menu_title
+        fields.append('menu_title')
+    title.save(update_fields=fields)
+
+
 def clear(page, language=None, site_id=None):
     """Remove all plugins from the draft's content placeholder."""
     _clear_content(page.get_draft_object(), language or settings.LANGUAGE_CODE)
@@ -182,7 +193,7 @@ def scrape(port, include_children, site_id=None):
 
 
 def refresh(port, include_children, language=None, site_id=None):
-    """Re-scrape and re-import draft content. Does not publish."""
+    """Re-scrape and re-import draft content and titles. Does not publish."""
     site = load_site(site_id)
     registry = site.page_registry
     language = language or settings.LANGUAGE_CODE
@@ -206,6 +217,7 @@ def refresh(port, include_children, language=None, site_id=None):
                 force=True,
                 crawl_delay=scrape_settings.crawl_delay,
             )
+            _sync_titles(draft, spec, language)
             placeholder = _clear_content(draft, language)
             site.import_pages.populate_page_content(
                 spec, placeholder, language, scrape_root

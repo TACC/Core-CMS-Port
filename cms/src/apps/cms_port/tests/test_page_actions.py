@@ -1,9 +1,11 @@
+from unittest import mock
+
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from cms.api import create_page
 
-from apps.cms_port.common.page_actions import GENERATED_CONTAINER_SLUG, port_page
+from apps.cms_port.common.page_actions import GENERATED_CONTAINER_SLUG, port_page, refresh
 from apps.cms_port.common.registry_pages import BLOG_APPHOOK
 from apps.cms_port.sites.nairr.page_registry import reverse_id_for_slug, spec_by_slug
 
@@ -67,3 +69,36 @@ class PortPageEligibilityTests(TestCase):
         port = port_page(self.generated)
         self.assertIsNotNone(port)
         self.assertTrue(port.is_root)
+
+
+class RefreshTitleTests(TestCase):
+    def test_refresh_resets_title_to_registry(self):
+        publisher = get_user_model().objects.create_superuser(
+            'cms_port_refresh_test', 'refresh-test@example.com', 'unused'
+        )
+        generated = create_page(
+            title='Generated',
+            template='standard.html',
+            language=TEST_LANGUAGE,
+            slug='generated',
+            parent=None,
+            reverse_id=reverse_id_for_slug(GENERATED_CONTAINER_SLUG),
+            created_by=publisher,
+            published=False,
+        )
+        spec = spec_by_slug('pilotresources-legacy')
+        page = create_page(
+            title='Stale title',
+            template=spec.template,
+            language=TEST_LANGUAGE,
+            slug='pilotresources-legacy',
+            parent=generated,
+            reverse_id=reverse_id_for_slug(spec.slug),
+            created_by=publisher,
+            published=False,
+        )
+        with mock.patch('apps.cms_port.sites.nairr.scrape_lib.scrape_one'), \
+                mock.patch('apps.cms_port.sites.nairr.import_pages.populate_page_content'):
+            result = refresh(port_page(page), include_children=False)
+        self.assertEqual(result.refreshed, ['pilotresources-legacy'])
+        self.assertEqual(page.get_draft_object().get_title(TEST_LANGUAGE), spec.title)
