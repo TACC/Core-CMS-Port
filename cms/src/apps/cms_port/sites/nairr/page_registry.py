@@ -107,7 +107,7 @@ PAGE_SPECS = [
     ),
     PageSpec(
         'pilotresources-legacy',
-        'Open Data, Models, and More',
+        'Open Data, Models, and More (Legacy)',
         'standard.html',
         'pilotresources',
         'article',
