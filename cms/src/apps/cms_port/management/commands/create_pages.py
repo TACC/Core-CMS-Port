@@ -15,6 +15,7 @@ import warnings
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
 
 from cms.api import create_page, publish_page
 from cms.models import Page
@@ -41,6 +42,8 @@ class Command(BaseCommand):
         )
         parser.add_argument(
             '--replace',
+            '--force',
+            dest='replace',
             action='store_true',
             help='Delete existing draft with same reverse_id before create',
         )
@@ -66,6 +69,13 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        if options['dry_run']:
+            return self._handle(*args, **options)
+        # All or nothing, so a failed run never leaves a deleted page uncreated.
+        with transaction.atomic():
+            return self._handle(*args, **options)
+
+    def _handle(self, *args, **options):
         site = load_site(options['site'])
         scrape_lib = site.scrape_lib
         page_registry = site.page_registry
