@@ -17,7 +17,7 @@ from djangocms_snippet.models import Snippet
 from djangocms_style.cms_plugins import StylePlugin
 from djangocms_text_ckeditor.cms_plugins import TextPlugin
 
-from apps.cms_port.sites.nairr.card_skins import NAIRR_CARD_SKIN_STAT
+from apps.cms_port.sites.nairr.card_skins import NAIRR_CARD_SKIN_STATISTIC
 
 # Values for TaccsiteSectionPlugin ``class_name`` (Section type) — bare Section group only.
 SECTION_ONLY_GRID_CONTAINER_TYPES = frozenset({
@@ -44,7 +44,6 @@ ROOT_GRID_CONTAINER_TYPES = frozenset({'container', 'container-fluid', ''})
 # Taccsite Card plugin skins (``class_name`` / editor label “Card style”)
 CARD_SKIN_PLAIN = 'c-card--plain'
 CARD_SKIN_STANDARD = 'c-card--standard'
-CARD_SKIN_STAT = NAIRR_CARD_SKIN_STAT
 # Default skin for import helpers unless a tile explicitly needs Standard or Statistic.
 CARD_SKIN_DEFAULT = CARD_SKIN_PLAIN
 
@@ -350,8 +349,8 @@ class ContentBuilder:
         self.add_text(card, html)
         return card
 
-    def add_card_stat_text(self, parent, html: str):
-        card = self.add_card(parent, skin=CARD_SKIN_STAT)
+    def add_card_statistic_text(self, parent, html: str):
+        card = self.add_card(parent, skin=NAIRR_CARD_SKIN_STATISTIC)
         self.add_text(card, html)
         return card
 
