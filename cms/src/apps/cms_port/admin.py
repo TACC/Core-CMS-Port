@@ -113,8 +113,8 @@ class PortPageAdmin(PageAdmin):
                 )
             return self._confirm(
                 request, page, 'Regenerate children' if children else 'Regenerate content',
-                f'Replace the draft content of {scope} with the latest from the original site? '
-                'Published pages are not changed until you publish.',
+                f'Delete and recreate {scope} from the latest of the original site, and publish? '
+                'This is the same as the create_pages command with --replace.',
                 pages=page_actions.target_pages(port, children),
                 progress_message=progress_message,
             )

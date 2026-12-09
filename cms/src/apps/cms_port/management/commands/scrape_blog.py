@@ -23,7 +23,7 @@ class Command(BaseCommand):
             default='all',
             help='Which blog feed to scrape',
         )
-        parser.add_argument('--force', action='store_true', help='Overwrite existing scrape files')
+        parser.add_argument('--force', '--replace', dest='force', action='store_true', help='Overwrite existing scrape files')
         parser.add_argument('--slug', help='Only this manifest row slug')
 
     def handle(self, *args, **options):
