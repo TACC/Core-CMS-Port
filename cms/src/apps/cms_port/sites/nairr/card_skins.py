@@ -4,25 +4,7 @@ from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _
 
 # Card form **Card style** value (``Style.class_name``); label is **Statistic**.
-NAIRR_CARD_SKIN_STATISTIC = 'card--statistic'
-
-
-def _patch_skin_modifier() -> None:
-    import taccsite_card.cms_plugins as card_plugins
-    import taccsite_card.utils as card_utils
-
-    if getattr(card_utils, '_nairr_statistic_skin_patched', False):
-        return
-    original = card_utils.class_name_to_skin_modifier
-
-    def class_name_to_skin_modifier(class_name):
-        if class_name == NAIRR_CARD_SKIN_STATISTIC:
-            return class_name
-        return original(class_name)
-
-    card_utils.class_name_to_skin_modifier = class_name_to_skin_modifier
-    card_plugins.class_name_to_skin_modifier = class_name_to_skin_modifier
-    card_utils._nairr_statistic_skin_patched = True
+NAIRR_CARD_SKIN_STATISTIC = 'c-card--statistic'
 
 
 def _patch_attributes_str_rendering() -> None:
@@ -67,5 +49,4 @@ def register_nairr_card_skins() -> None:
     if NAIRR_CARD_SKIN_STATISTIC not in dict(class_name_field.choices):
         class_name_field.choices = (*class_name_field.choices, statistic_choice)
 
-    _patch_skin_modifier()
     _patch_attributes_str_rendering()
