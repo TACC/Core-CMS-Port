@@ -53,3 +53,40 @@
   transform: rotate(-135deg);
 }
 #projects_browser_app .accordion-body { padding: 1rem 1.25rem; }
+
+/* Filter buttons: `.mt-2` (Bootstrap `!important`) is on their wrapper.
+   Fragile: matches the wrapper by its exact Submit / Reset buttons. */
+/* Same cascade layer as Bootstrap's `!important` utility, so specificity decides. */
+@layer foundation {
+  #projects_browser_app div.mt-2:has(> button.btn-primary + button.btn-secondary) {
+    margin-top: 0 !important;
+  }
+}
+#projects_browser_app div.mt-2 > button.btn-primary + button.btn-secondary,
+#projects_browser_app div.mt-2 > button.btn-primary:has(+ button.btn-secondary) {
+  margin-top: 0.5rem;
+}
+
+/* Pagination: same height for buttons, current-page / ellipsis spans, "Go To" select,
+   and prev / next buttons (library sets inline `height` on the icon). */
+#projects_browser_app .pagination {
+  display: flex;
+}
+#projects_browser_app .pagination > .page-item {
+  display: flex;
+}
+#projects_browser_app .pagination > .page-item > .page-link {
+  box-sizing: border-box;
+  line-height: 1.6;
+}
+#projects_browser_app .pagination > .page-item > select.page-link {
+  height: auto !important;
+}
+#projects_browser_app .pagination svg {
+  height: 1em !important;
+}
+
+/* Tooltip label: look like `abbr[title]` */
+#projects_browser_app .tooltip-underline {
+  text-decoration: underline dotted;
+}
