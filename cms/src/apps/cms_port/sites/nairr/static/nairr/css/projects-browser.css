@@ -81,6 +81,7 @@
 }
 #projects_browser_app .pagination > .page-item > select.page-link {
   height: auto !important;
+  border: 0;
 }
 #projects_browser_app .pagination svg {
   height: 1em !important;
@@ -89,4 +90,10 @@
 /* Tooltip label: look like `abbr[title]` */
 #projects_browser_app .tooltip-underline {
   text-decoration: underline dotted;
+}
+
+/* Filter sidebar: all fields, including the Field of Science list, share one width. */
+#projects_browser_app .col-sm-3 :is(.fos-select-list, .rbt, select.form-control, input.form-control) {
+  box-sizing: border-box;
+  width: 100%;
 }
