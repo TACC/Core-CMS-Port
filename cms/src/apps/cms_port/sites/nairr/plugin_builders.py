@@ -613,7 +613,7 @@ def _emit_home_stat_boxes_row(builder: ContentBuilder, container, stat_boxes) ->
             continue
         # 1 col below sm (`col-12`), 2 col from sm/md (`col-sm-6`), major/minor split at lg+.
         col = builder.add_column(row, xs_col=12, sm_col=6, md_col=6, lg_col=lg_col)
-        card = builder.add_card_stat_text(col, body)
+        card = builder.add_card_statistic_text(col, body)
         if cta and cta['url']:
             builder.add_button_link(
                 card,
