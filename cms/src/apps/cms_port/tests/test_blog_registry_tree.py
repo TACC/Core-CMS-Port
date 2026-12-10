@@ -111,3 +111,15 @@ class BlogRegistryTreeTests(TestCase):
         first = blog_import._ensure_registry_page('news', TEST_LANGUAGE, self.publisher, True)
         second = blog_import._ensure_registry_page('news', TEST_LANGUAGE, self.publisher, True)
         self.assertEqual(first.pk, second.pk)
+
+    def test_project_highlights_renames_existing_blog_page(self):
+        target = blog_import.BLOG_TARGETS['projects']
+        original = blog_import.ensure_blog_page(target, TEST_LANGUAGE, self.publisher, True)
+        original.reverse_id = 'nairr-projects-highlights'
+        original.save(update_fields=['reverse_id'])
+
+        updated = blog_import.ensure_blog_page(target, TEST_LANGUAGE, self.publisher, True)
+
+        self.assertEqual(updated.pk, original.pk)
+        self.assertEqual(updated.reverse_id, 'project-highlights')
+        self.assertEqual(updated.get_title_obj(TEST_LANGUAGE).path, 'projects/highlights')

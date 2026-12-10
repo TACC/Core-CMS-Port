@@ -32,6 +32,7 @@ from apps.cms_port.common.blog_body import populate_blog_post_body_from_html
 from apps.cms_port.common.filer_assets import delete_filer_image_if_unreferenced, import_filer_image
 from apps.cms_port.common.registry_pages import (
     BLOG_APPHOOK,
+    adopt_registry_reverse_id,
     blog_root_stub_reverse_id,
     is_under_generated,
 )
@@ -63,6 +64,7 @@ LEGACY_BLOG_NAMESPACES = {
     'projects': ('nairr-project-highlights', 'project-highlights'),
 }
 EXTERNAL_TAG = blog_scrape.EXTERNAL_TAG_NAME
+LEGACY_PROJECT_HIGHLIGHTS_REVERSE_ID = 'nairr-projects-highlights'
 
 
 def redirect_blog_tag_name() -> str:
@@ -312,6 +314,14 @@ def _ensure_registry_page(
     existing = Page.objects.drafts().filter(reverse_id=reverse_id).first()
     if existing:
         return existing.get_draft_object() if hasattr(existing, 'get_draft_object') else existing
+
+    if spec.slug == BLOG_TARGETS['projects'].page_slug:
+        legacy_page = Page.objects.drafts().filter(
+            reverse_id=LEGACY_PROJECT_HIGHLIGHTS_REVERSE_ID,
+            application_urls=BLOG_APPHOOK,
+        ).first()
+        if legacy_page and not is_under_generated(legacy_page, page_registry):
+            return adopt_registry_reverse_id(legacy_page, spec.slug, page_registry, publisher)
 
     parent = None
     if spec.parent_slug:

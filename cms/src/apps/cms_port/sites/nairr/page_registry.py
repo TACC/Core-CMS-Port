@@ -39,6 +39,8 @@ TOP_LEVEL_PAGES = {
 
 def reverse_id_for_slug(slug: str) -> str:
     key = slug.strip('/') or 'home'
+    if key == 'projects/highlights':
+        return 'project-highlights'
     reverse_id = 'nairr-' + key.replace('/', '-')
     if len(reverse_id) > REVERSE_ID_MAX_LENGTH:
         digest = hashlib.sha1(reverse_id.encode()).hexdigest()[:8]
