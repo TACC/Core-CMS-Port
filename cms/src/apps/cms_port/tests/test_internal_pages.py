@@ -16,13 +16,19 @@ class RegistrySlugFromSitePathTests(SimpleTestCase):
             'opportunities/startup-project',
         )
 
+    def test_legacy_resources_alias_targets_opportunities_child(self):
+        self.assertEqual(
+            internal_pages.SLUG_ALIASES['pilotresources'],
+            'opportunities/pilotresources-legacy',
+        )
+
     def test_generated_container_alone_is_home_slug(self):
         self.assertEqual(internal_pages.registry_slug_from_site_path('/generated/'), '')
 
     def test_normalize_strips_language_prefix_before_generated(self):
         self.assertEqual(
             internal_pages.normalize_site_path_for_lookup('/en/generated/opportunities/startup-project/'),
-            '/generated/opportunities/startup-project/',
+            '/generated/opportunities/startup-project',
         )
 
     def test_normalize_absolute_url_to_path(self):
@@ -30,7 +36,7 @@ class RegistrySlugFromSitePathTests(SimpleTestCase):
             internal_pages.normalize_site_path_for_lookup(
                 'http://127.0.0.1:8003/en/generated/opportunities/startup-project/'
             ),
-            '/generated/opportunities/startup-project/',
+            '/generated/opportunities/startup-project',
         )
 
 

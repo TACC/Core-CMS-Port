@@ -6,7 +6,6 @@ from cms.models import Page
 
 from apps.cms_port.common.registry_pages import (
     GENERATED_CONTAINER_SLUG,
-    blog_root_stub_reverse_id,
     find_page_for_registry_slug,
     is_under_generated,
 )
@@ -60,46 +59,57 @@ class BlogRegistryTreeTests(TestCase):
             published=False,
         )
 
-    def test_ensure_blog_page_moves_blog_out_of_generated(self):
+    def test_ensure_blog_page_places_blog_under_generated(self):
+        create_page(
+            title='News/Events',
+            template='standard.html',
+            language=TEST_LANGUAGE,
+            slug='news',
+            parent=None,
+            reverse_id='nairr-news-root-copy',
+            created_by=self.publisher,
+            published=False,
+        )
         target = blog_import.BLOG_TARGETS['news']
         page = blog_import.ensure_blog_page(
             target, TEST_LANGUAGE, self.publisher, no_publish=True
         )
         draft = page.get_draft_object() if hasattr(page, 'get_draft_object') else page
-        self.assertFalse(is_under_generated(draft, page_registry))
+        self.assertTrue(is_under_generated(draft, page_registry))
         title = draft.get_title_obj(TEST_LANGUAGE)
-        self.assertEqual(title.path, 'news/news')
+        self.assertEqual(title.path, 'generated/news/news')
 
-    def test_blog_ancestor_stub_does_not_touch_generated_page(self):
-        """The root stub for 'News/Events' must not steal the registry reverse_id."""
+    def test_blog_ancestor_is_created_under_generated(self):
         blog_import.ensure_blog_page(
             blog_import.BLOG_TARGETS['news'], TEST_LANGUAGE, self.publisher, no_publish=True
         )
-        canonical_reverse_id = reverse_id_for_slug('news')
-        stub_reverse_id = blog_root_stub_reverse_id('news', page_registry)
-        self.assertNotEqual(canonical_reverse_id, stub_reverse_id)
-
-        # The Generated page (and its real, not-yet-reviewed child) are untouched.
-        generated_news = Page.objects.drafts().filter(reverse_id=canonical_reverse_id).first()
+        generated_news = Page.objects.drafts().filter(
+            reverse_id=reverse_id_for_slug('news')
+        ).first()
         self.assertIsNotNone(generated_news)
         self.assertTrue(is_under_generated(generated_news, page_registry))
         self.assertTrue(
             Page.objects.drafts().filter(reverse_id=reverse_id_for_slug('news/events')).exists()
         )
 
-        # A separate stub page owns the blog ancestor, at root.
-        stub = Page.objects.drafts().filter(reverse_id=stub_reverse_id).first()
-        self.assertIsNotNone(stub)
-        self.assertFalse(is_under_generated(stub, page_registry))
+        self.assertFalse(
+            Page.objects.drafts().filter(
+                node__parent__isnull=True, reverse_id=reverse_id_for_slug('news')
+            ).exists()
+        )
 
-    def test_find_page_for_registry_slug_ignores_blog_root_stub(self):
-        """``create_pages``'s path-only fallback must not adopt the root blog stub.
-
-        Regression test: before scoping the fallback to the ``Generated`` subtree, this adopted
-        the root-only ``News/Events`` stub (same title path, different reverse_id) created by
-        ``create_blog``, hijacking it to become the canonical ``news`` page and hoisting the
-        whole pending-review subtree (events, community workshops, etc.) to site root.
-        """
+    def test_find_page_for_registry_slug_ignores_root_page(self):
+        """Registry lookup remains scoped to Generated even when a root page has the same path."""
+        create_page(
+            title='News/Events',
+            template='standard.html',
+            language=TEST_LANGUAGE,
+            slug='news',
+            parent=None,
+            reverse_id='nairr-news-root-copy',
+            created_by=self.publisher,
+            published=False,
+        )
         blog_import.ensure_blog_page(
             blog_import.BLOG_TARGETS['news'], TEST_LANGUAGE, self.publisher, no_publish=True
         )

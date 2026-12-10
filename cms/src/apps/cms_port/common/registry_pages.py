@@ -80,17 +80,15 @@ def _pick_child(candidates, slug_part, language, *, spec, registry):
 def find_page_for_registry_slug(slug: str, language: str, registry) -> Page | None:
     """Find a draft/public page for a registry slug, including path-only matches.
 
-    Path-only matches are scoped to the ``Generated`` subtree, so this never adopts
-    ``create_blog``'s root-only ancestor stubs (``blog_root_stub_reverse_id``), which share
-    a title path (e.g. ``news``) with their Generated counterpart but must stay distinct.
+    Matches are scoped to the ``Generated`` subtree so imports never adopt an unrelated root
+    production page with the same title path.
     """
     spec = registry.spec_by_slug(slug)
     if not spec:
         return None
     page = _find_by_reverse_id(registry.reverse_id_for_slug(spec.slug))
-    if page:
+    if page and is_under_generated(page, registry):
         return _draft(page)
-
     segments = [part for part in spec.slug.split('/') if part]
     if not segments:
         return None

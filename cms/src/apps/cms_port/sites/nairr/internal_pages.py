@@ -25,7 +25,10 @@ logger = logging.getLogger(__name__)
 GENERATED_CONTAINER_SLUG = 'generated'
 
 # Joomla paths that serve the same page as a registry slug.
-SLUG_ALIASES = {'pilotevents': 'news/events'}
+SLUG_ALIASES = {
+    'pilotevents': 'news/events',
+    'pilotresources': 'opportunities/pilotresources-legacy',
+}
 
 
 def _language_codes() -> set[str]:
@@ -80,18 +83,10 @@ def _blank_spec_for_child(slug):
     return PageSpec(slug, slug.replace('-', ' ').title(), 'standard.html', '', 'empty')
 
 
-def _page_by_reverse_id(reverse_id: str):
-    page = Page.objects.drafts().filter(reverse_id=reverse_id).first()
-    if page:
-        return page
-    return Page.objects.filter(reverse_id=reverse_id).first()
-
-
 def _get_or_create_page(spec, language, registered=True, create=True):
-    reverse_id = reverse_id_for_slug(spec.slug)
     if not create:
-        return _page_by_reverse_id(reverse_id)
-    page = Page.objects.drafts().filter(reverse_id=reverse_id).first()
+        return find_page_for_registry_slug(spec.slug, language, nairr_page_registry)
+    page = find_page_for_registry_slug(spec.slug, language, nairr_page_registry)
     if page:
         return page
     if spec.parent_slug:

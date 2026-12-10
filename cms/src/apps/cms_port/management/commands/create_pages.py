@@ -21,7 +21,11 @@ from cms.api import create_page, publish_page
 from cms.models import Page
 
 from apps.cms_port.common.django_site import ensure_portal_cms_site_domain
-from apps.cms_port.common.registry_pages import adopt_registry_reverse_id, find_page_for_registry_slug
+from apps.cms_port.common.registry_pages import (
+    adopt_registry_reverse_id,
+    find_page_for_registry_slug,
+    is_under_generated,
+)
 from apps.cms_port.site_loader import load_site
 
 GENERATED_CONTAINER_SLUG = 'generated'
@@ -152,15 +156,13 @@ class Command(BaseCommand):
             if options['replace'] and self._replace_deletes_draft(
                 spec, replace_page_slug=replace_page_slug
             ):
-                self._delete_drafts(reverse_id)
+                self._delete_drafts(reverse_id, page_registry)
 
-            existing = Page.objects.drafts().filter(reverse_id=reverse_id).first()
-            if not existing:
-                found = find_page_for_registry_slug(spec.slug, language, page_registry)
-                if found:
-                    existing = adopt_registry_reverse_id(
-                        found, spec.slug, page_registry, publisher
-                    )
+            existing = find_page_for_registry_slug(spec.slug, language, page_registry)
+            if existing:
+                existing = adopt_registry_reverse_id(
+                    existing, spec.slug, page_registry, publisher
+                )
             if existing:
                 page = existing
                 self.stdout.write(f'Using existing page for {spec.slug or "home"}')
@@ -439,8 +441,9 @@ class Command(BaseCommand):
         if spec.parent_slug:
             if spec.parent_slug in page_by_slug:
                 return page_by_slug[spec.parent_slug]
-            reverse_id = page_registry.reverse_id_for_slug(spec.parent_slug)
-            page = self._find_page_by_reverse_id(reverse_id)
+            page = find_page_for_registry_slug(
+                spec.parent_slug, settings.LANGUAGE_CODE, page_registry
+            )
             if page:
                 page_by_slug[spec.parent_slug] = page
                 return page
@@ -457,10 +460,17 @@ class Command(BaseCommand):
             return spec.pattern == 'home'
         return spec.slug == replace_page_slug
 
-    def _delete_drafts(self, reverse_id):
+    def _delete_drafts(self, reverse_id, page_registry):
         removed = 0
         while True:
-            draft = Page.objects.drafts().filter(reverse_id=reverse_id).first()
+            draft = next(
+                (
+                    candidate
+                    for candidate in Page.objects.drafts().filter(reverse_id=reverse_id)
+                    if is_under_generated(candidate, page_registry)
+                ),
+                None,
+            )
             if not draft:
                 break
             draft.delete()
