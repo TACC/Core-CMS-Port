@@ -10,6 +10,7 @@ from cms.models import Page, Title
 
 from apps.cms_port.common.page_actions import GENERATED_CONTAINER_SLUG, port_page, refresh
 from apps.cms_port.common.registry_pages import BLOG_APPHOOK
+from apps.cms_port.management.commands.create_blog import Command as CreateBlogCommand
 from apps.cms_port.management.commands.create_pages import Command as CreatePagesCommand
 from apps.cms_port.management.commands.scrape_blog import Command as ScrapeBlogCommand
 from apps.cms_port.management.commands.scrape_pages import Command as ScrapePagesCommand
@@ -112,6 +113,12 @@ class ReplaceForceAliasTests(TestCase):
 
     def test_scrape_blog_accepts_replace_and_force(self):
         parser = ScrapeBlogCommand().create_parser('manage.py', 'scrape_blog')
+        self.assertTrue(parser.parse_args(['--replace']).force)
+        self.assertTrue(parser.parse_args(['--force']).force)
+        self.assertFalse(parser.parse_args([]).force)
+
+    def test_create_blog_accepts_replace_and_force(self):
+        parser = CreateBlogCommand().create_parser('manage.py', 'create_blog')
         self.assertTrue(parser.parse_args(['--replace']).force)
         self.assertTrue(parser.parse_args(['--force']).force)
         self.assertFalse(parser.parse_args([]).force)

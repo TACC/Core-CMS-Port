@@ -26,6 +26,8 @@ class Command(BaseCommand):
         parser.add_argument('--no-publish', action='store_true', help='Leave posts as drafts')
         parser.add_argument(
             '--force',
+            '--replace',
+            dest='force',
             action='store_true',
             help='Re-import posts in scope (upsert)',
         )
