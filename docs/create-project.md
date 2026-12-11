@@ -60,6 +60,8 @@
     docker exec core_cms python manage.py create_pages --site <site_id> --slug <page-slug> --replace
     ```
 
+`--replace` and `--force` are aliases on both commands. The CMS admin "Regenerate" and "Scrape" page actions run these same commands.
+
 ### Custom Processing
 
 - Site-specific code: `cms/src/apps/cms_port/sites/<site_id>/`

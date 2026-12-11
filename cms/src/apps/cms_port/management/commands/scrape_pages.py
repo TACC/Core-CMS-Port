@@ -30,6 +30,8 @@ class Command(BaseCommand):
         )
         parser.add_argument(
             '--force',
+            '--replace',
+            dest='force',
             action='store_true',
             help='Overwrite existing scrape files',
         )

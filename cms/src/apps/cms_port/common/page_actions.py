@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from io import StringIO
 
 from django.conf import settings
+from django.core.management import call_command
 
 from cms.models import Page
 
@@ -148,7 +150,7 @@ def _specs_in_scope(port, include_children):
 
 
 def target_pages(port, include_children, site_id=None):
-    """Existing draft pages whose content ``refresh`` would replace."""
+    """Existing draft pages that ``refresh`` would delete and recreate."""
     registry = load_site(site_id).page_registry
     generated = _generated_draft(registry)
     specs = _specs_in_scope(port, include_children)
@@ -182,22 +184,13 @@ def scrape(port, include_children, site_id=None):
 
 
 def refresh(port, include_children, language=None, site_id=None):
-    """Re-scrape and re-import draft content. Does not publish."""
+    """Re-scrape, then run ``create_pages --replace`` for each page. Publishes."""
     site = load_site(site_id)
-    registry = site.page_registry
-    language = language or settings.LANGUAGE_CODE
     scrape_root = site.scrape_lib.scrape_root(settings)
     scrape_settings = portal_scrape_entry(site_id or default_site_id())
 
-    generated = _generated_draft(registry)
     result = Result()
     for spec in _specs_in_scope(port, include_children):
-        draft = Page.objects.drafts().filter(
-            reverse_id=registry.reverse_id_for_slug(spec.slug)
-        ).first()
-        if not draft or not _port_eligible_page(draft, generated):
-            result.missing.append(_label(spec))
-            continue
         try:
             site.scrape_lib.scrape_one(
                 'home' if spec.pattern == 'home' else spec.scrape_path,
@@ -206,9 +199,12 @@ def refresh(port, include_children, language=None, site_id=None):
                 force=True,
                 crawl_delay=scrape_settings.crawl_delay,
             )
-            placeholder = _clear_content(draft, language)
-            site.import_pages.populate_page_content(
-                spec, placeholder, language, scrape_root
+            call_command(
+                'create_pages',
+                site=site_id,
+                slug=spec.slug or 'home',
+                replace=True,
+                stdout=StringIO(),
             )
         except Exception as exc:
             result.failed.append(f'{_label(spec)}: {exc}')

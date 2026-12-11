@@ -32,6 +32,7 @@ TOP_LEVEL_PAGES = {
     'about': 'About',
     'opportunities': 'Opportunities',
     'projects': 'Projects',
+    'apps': 'Apps',
     'news': 'News/Events',
     'help': 'Learn/Get Help',
 }
@@ -106,11 +107,12 @@ PAGE_SPECS = [
         parent_slug='opportunities',
     ),
     PageSpec(
-        'pilotresources',
+        'opportunities/pilotresources-legacy',
         'Open Data, Models, and More',
         'standard.html',
         'pilotresources',
         'article',
+        parent_slug='opportunities',
     ),
     PageSpec(
         'opportunities/how-review-matching-works',
@@ -129,6 +131,7 @@ PAGE_SPECS = [
         parent_slug='opportunities',
     ),
     PageSpec('projects', 'Projects', 'standard.html', '', 'top_level_page'),
+    PageSpec('apps', 'Apps', 'standard.html', '', 'top_level_page'),
     PageSpec(
         'projects/awarded',
         'Resource Allocations',

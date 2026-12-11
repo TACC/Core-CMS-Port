@@ -17,12 +17,6 @@ def _title_path(page: Page, language: str) -> str | None:
     return title.path if title else None
 
 
-def _root_pages(language: str):
-    for page in Page.objects.filter(node__parent__isnull=True):
-        if page.get_title_obj(language):
-            yield _draft(page)
-
-
 def _child_pages(parent: Page, language: str):
     parent_draft = _draft(parent)
     for page in parent_draft.get_child_pages():
@@ -80,26 +74,26 @@ def _pick_child(candidates, slug_part, language, *, spec, registry):
 def find_page_for_registry_slug(slug: str, language: str, registry) -> Page | None:
     """Find a draft/public page for a registry slug, including path-only matches.
 
-    Path-only matches are scoped to the ``Generated`` subtree, so this never adopts
-    ``create_blog``'s root-only ancestor stubs (``blog_root_stub_reverse_id``), which share
-    a title path (e.g. ``news``) with their Generated counterpart but must stay distinct.
+    Matches are scoped to the ``Generated`` subtree so imports never adopt an unrelated root
+    production page with the same title path.
     """
     spec = registry.spec_by_slug(slug)
     if not spec:
         return None
     page = _find_by_reverse_id(registry.reverse_id_for_slug(spec.slug))
-    if page:
+    if page and is_under_generated(page, registry):
         return _draft(page)
-
     segments = [part for part in spec.slug.split('/') if part]
     if not segments:
         return None
 
     parent: Page | None = _generated_draft(registry)
+    if parent is None:
+        return None
     for index, slug_part in enumerate(segments):
         partial_slug = '/'.join(segments[: index + 1])
         partial_spec = registry.spec_by_slug(partial_slug)
-        candidates = list(_root_pages(language) if parent is None else _child_pages(parent, language))
+        candidates = list(_child_pages(parent, language))
         page = _pick_child(candidates, slug_part, language, spec=partial_spec, registry=registry)
         if not page:
             return None
