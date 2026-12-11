@@ -1,6 +1,10 @@
-from django.test import SimpleTestCase
+from django.contrib.auth import get_user_model
+from django.test import SimpleTestCase, TestCase
+
+from cms.api import create_page
 
 from apps.cms_port.sites.nairr import internal_pages
+from apps.cms_port.sites.nairr.page_registry import PageSpec, reverse_id_for_slug
 
 
 class RegistrySlugFromSitePathTests(SimpleTestCase):
@@ -57,3 +61,41 @@ class BlankSpecForChildTests(SimpleTestCase):
     def test_nested_child_of_unregistered_parent_is_unresolvable(self):
         spec = internal_pages._blank_spec_for_child('not-a-real-section/child-page')
         self.assertIsNone(spec)
+
+
+class InternalPageCreationTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.publisher = get_user_model().objects.create_superuser(
+            'cms_port_internal_pages', 'internal-pages@example.com', 'unused'
+        )
+        cls.generated = create_page(
+            title='Generated',
+            template='standard.html',
+            language='en',
+            slug='generated',
+            reverse_id=reverse_id_for_slug('generated'),
+            created_by=cls.publisher,
+            published=False,
+        )
+
+    def test_generated_container_is_reused_instead_of_created_from_link(self):
+        spec = PageSpec('generated', 'Generated', 'standard.html', '', 'empty')
+        page = internal_pages._get_or_create_page(spec, 'en', create=True)
+        self.assertEqual(page.pk, self.generated.pk)
+        self.assertEqual(
+            page.__class__.objects.drafts().filter(
+                reverse_id=reverse_id_for_slug('generated')
+            ).count(),
+            1,
+        )
+
+    def test_missing_generated_container_does_not_get_created_from_link(self):
+        self.generated.delete()
+        spec = PageSpec('generated', 'Generated', 'standard.html', '', 'empty')
+        self.assertIsNone(internal_pages._get_or_create_page(spec, 'en', create=True))
+        self.assertFalse(
+            internal_pages.Page.objects.filter(
+                reverse_id=reverse_id_for_slug('generated')
+            ).exists()
+        )
