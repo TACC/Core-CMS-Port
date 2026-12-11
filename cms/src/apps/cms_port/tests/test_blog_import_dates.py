@@ -1,5 +1,6 @@
-from datetime import timezone
+from datetime import date, timezone
 
+from django.core.management.base import CommandError
 from django.test import SimpleTestCase
 from django.utils import timezone as django_timezone
 
@@ -26,6 +27,30 @@ class BlogImportDateTests(SimpleTestCase):
         self.assertEqual(parsed.month, 9)
         self.assertEqual(parsed.day, 3)
         self.assertTrue(django_timezone.is_aware(parsed))
+
+    def test_resolve_newsletter_dates_with_sept_abbreviation(self):
+        for value, day in (('Sept 1, 2026', 1), ('Sept 29, 2026', 29), ('Sept. 29, 2026', 29)):
+            with self.subTest(value=value):
+                self.assertEqual(_resolve_post_datetime({'date': value}).date(), date(2026, 9, day))
+
+    def test_import_newsletter_rejects_invalid_source_dates(self):
+        for fields in ({}, {'date': 'unknown'}, {'date': '2026-02-30'}):
+            with self.subTest(fields=fields):
+                title = 'September 2026 Newsletter'
+                with self.assertRaisesMessage(
+                    CommandError, f'Invalid publication date for newsletter {title!r}: {fields.get("date")!r}'
+                ):
+                    blog_import.import_news_row(
+                        None,
+                        {'title': title, **fields},
+                        target=blog_import.BLOG_TARGETS['newsletters'],
+                        root=None,
+                        language='en',
+                        publisher=None,
+                        no_publish=False,
+                        site_base='https://nairrpilot.org',
+                        thumbnail_options=None,
+                    )
 
     def test_resolve_post_datetime_uses_same_day_order_to_break_ties(self):
         later = _resolve_post_datetime({'date': 'March 31, 2026', 'same_day_order': 1})

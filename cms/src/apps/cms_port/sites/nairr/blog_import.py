@@ -14,6 +14,7 @@ from urllib.parse import urlparse
 from bs4 import BeautifulSoup, NavigableString
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.core.management.base import CommandError
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from taggit.models import Tag
@@ -94,19 +95,18 @@ def load_manifest(path: Path) -> list[dict]:
     return json.loads(path.read_text(encoding='utf-8'))
 
 
-def _parse_date(value: str):
-    if not value:
-        return timezone.now()
-    parsed = parse_datetime(value.strip())
+def _parse_date(value: str) -> datetime | None:
+    value = re.sub(r'^Sept\.?(?=\s)', 'Sep', value.strip(), flags=re.IGNORECASE)
+    parsed = parse_datetime(value)
     if parsed:
         return timezone.make_aware(parsed) if timezone.is_naive(parsed) else parsed
     for fmt in ('%B %d, %Y', '%b %d, %Y'):
         try:
-            parsed = datetime.strptime(value.strip(), fmt)
+            parsed = datetime.strptime(value, fmt)
             return timezone.make_aware(parsed)
         except ValueError:
             continue
-    return timezone.now()
+    return None
 
 
 # Spacing between same-day posts' synthetic publish times: 8 slots/day (0am, 3am, ...,
@@ -140,7 +140,7 @@ def _resolve_post_datetime(row: dict):
     """``date_published`` from display ``date`` (News) or highlights ``feed_rank`` (Projects)."""
     date_value = str(row.get('date', '')).strip()
     if date_value:
-        base = _parse_date(date_value)
+        base = _parse_date(date_value) or timezone.now()
         same_day_order = row.get('same_day_order')
         if same_day_order is not None:
             return base + timedelta(hours=int(same_day_order) * SAME_DAY_ORDER_HOURS)
@@ -578,6 +578,15 @@ def import_news_row(
     thumbnail_options: PortBlogThumbnailOptions,
 ) -> Post:
     newsletter_redirect = target.key == 'newsletters'
+    if newsletter_redirect:
+        source_date = row.get('date')
+        try:
+            parsed_date = _parse_date(str(source_date or ''))
+        except ValueError:
+            parsed_date = None
+        if parsed_date is None:
+            issue = row.get('title') or row['slug']
+            raise CommandError(f'Invalid publication date for newsletter {issue!r}: {source_date!r}')
     kind = (
         'external_with_redirect'
         if newsletter_redirect
