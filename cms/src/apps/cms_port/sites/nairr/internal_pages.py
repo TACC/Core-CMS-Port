@@ -84,6 +84,7 @@ def _blank_spec_for_child(slug):
 
 
 def _get_or_create_page(spec, language, registered=True, create=True):
+    reverse_id = reverse_id_for_slug(spec.slug)
     if not create:
         return find_page_for_registry_slug(spec.slug, language, nairr_page_registry)
     page = find_page_for_registry_slug(spec.slug, language, nairr_page_registry)
