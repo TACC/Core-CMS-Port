@@ -1,0 +1,47 @@
+/* NAIRR tweaks for the XRAS projects browser (rendered in the light DOM via
+   `disable_bootstrap`). Bootstrap 5 collapse, accordion, and utilities come from
+   Core-Styles via Core-CMS. */
+
+/* Filter buttons: `.mt-2` (Bootstrap `!important`) is on their wrapper.
+   Fragile: matches the wrapper by its exact Submit / Reset buttons. */
+/* Same cascade layer as Bootstrap's `!important` utility, so specificity decides. */
+@layer foundation {
+  #projects_browser_app div.mt-2:has(> button.btn-primary + button.btn-secondary) {
+    margin-top: 0 !important;
+  }
+}
+#projects_browser_app div.mt-2 > button.btn-primary + button.btn-secondary,
+#projects_browser_app div.mt-2 > button.btn-primary:has(+ button.btn-secondary) {
+  margin-top: 0.5rem;
+}
+
+/* Pagination: same height for buttons, current-page / ellipsis spans, "Go To" select,
+   and prev / next buttons (library sets inline `height` on the icon). */
+#projects_browser_app .pagination {
+  display: flex;
+}
+#projects_browser_app .pagination > .page-item {
+  display: flex;
+}
+#projects_browser_app .pagination > .page-item > .page-link {
+  box-sizing: border-box;
+  line-height: 1.6;
+}
+#projects_browser_app .pagination > .page-item > select.page-link {
+  height: auto !important;
+  border: 0;
+}
+#projects_browser_app .pagination svg {
+  height: 1em !important;
+}
+
+/* Tooltip label: look like `abbr[title]` */
+#projects_browser_app .tooltip-underline {
+  text-decoration: underline dotted;
+}
+
+/* Filter sidebar: all fields, including the Field of Science list, share one width. */
+#projects_browser_app .col-sm-3 :is(.fos-select-list, .rbt, select.form-control, input.form-control) {
+  box-sizing: border-box;
+  width: 100%;
+}
