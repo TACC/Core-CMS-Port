@@ -84,15 +84,12 @@ def _blank_spec_for_child(slug):
 
 
 def _generated_container_page():
-    """Return the existing Generated container without ever creating it from a link."""
     reverse_id = reverse_id_for_slug(GENERATED_CONTAINER_SLUG)
     page = Page.objects.drafts().filter(reverse_id=reverse_id).first()
     return page or Page.objects.filter(reverse_id=reverse_id).first()
 
 
 def _get_or_create_page(spec, language, registered=True, create=True):
-    if spec.slug == GENERATED_CONTAINER_SLUG:
-        return _generated_container_page()
     reverse_id = reverse_id_for_slug(spec.slug)
     if not create:
         return find_page_for_registry_slug(spec.slug, language, nairr_page_registry)
@@ -104,7 +101,9 @@ def _get_or_create_page(spec, language, registered=True, create=True):
     else:
         parent = _generated_container_page()
         if parent is None:
-            return None
+            raise RuntimeError(
+                f'Cannot create internal page {spec.slug!r} without a Generated container.'
+            )
     publisher = get_user_model().objects.filter(is_superuser=True).first()
     page = create_page(
         title=spec.title,

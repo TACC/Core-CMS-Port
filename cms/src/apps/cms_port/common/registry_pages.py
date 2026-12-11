@@ -17,12 +17,6 @@ def _title_path(page: Page, language: str) -> str | None:
     return title.path if title else None
 
 
-def _root_pages(language: str):
-    for page in Page.objects.filter(node__parent__isnull=True):
-        if page.get_title_obj(language):
-            yield _draft(page)
-
-
 def _child_pages(parent: Page, language: str):
     parent_draft = _draft(parent)
     for page in parent_draft.get_child_pages():
@@ -94,10 +88,12 @@ def find_page_for_registry_slug(slug: str, language: str, registry) -> Page | No
         return None
 
     parent: Page | None = _generated_draft(registry)
+    if parent is None:
+        return None
     for index, slug_part in enumerate(segments):
         partial_slug = '/'.join(segments[: index + 1])
         partial_spec = registry.spec_by_slug(partial_slug)
-        candidates = list(_root_pages(language) if parent is None else _child_pages(parent, language))
+        candidates = list(_child_pages(parent, language))
         page = _pick_child(candidates, slug_part, language, spec=partial_spec, registry=registry)
         if not page:
             return None
