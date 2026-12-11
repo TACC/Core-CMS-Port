@@ -100,3 +100,28 @@ class InternalPageCreationTests(TestCase):
         spec = PageSpec('projects', 'Projects', 'standard.html', '', 'empty')
         page = internal_pages._get_or_create_page(spec, 'en', create=True)
         self.assertEqual(page.node.parent_id, generated.node.pk)
+
+    def test_unregistered_page_creation_is_idempotent(self):
+        create_page(
+            title='Generated',
+            template='standard.html',
+            language='en',
+            slug='generated',
+            reverse_id=reverse_id_for_slug('generated'),
+            created_by=self.publisher,
+            published=False,
+        )
+        spec = internal_pages._blank_spec_for_child('projects/demo/hydrogen')
+        first = internal_pages._get_or_create_page(
+            spec, 'en', registered=False, create=True
+        )
+        second = internal_pages._get_or_create_page(
+            spec, 'en', registered=False, create=True
+        )
+        self.assertEqual(second.pk, first.pk)
+        self.assertEqual(
+            internal_pages._get_or_create_page(
+                spec, 'en', registered=False, create=False
+            ).pk,
+            first.pk,
+        )

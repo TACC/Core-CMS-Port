@@ -12,7 +12,7 @@ from django.contrib.auth import get_user_model
 from cms.api import create_page, publish_page
 from cms.models import Page
 
-from apps.cms_port.common.registry_pages import find_page_for_registry_slug
+from apps.cms_port.common.registry_pages import find_page_for_registry_slug, is_under_generated
 from apps.cms_port.sites.nairr import page_registry as nairr_page_registry
 from apps.cms_port.sites.nairr.page_registry import (
     PageSpec,
@@ -89,11 +89,25 @@ def _generated_container_page():
     return page or Page.objects.filter(reverse_id=reverse_id).first()
 
 
+def _find_page_for_spec(spec, language, registered):
+    if registered:
+        return find_page_for_registry_slug(spec.slug, language, nairr_page_registry)
+    reverse_id = reverse_id_for_slug(spec.slug)
+    page = Page.objects.drafts().filter(reverse_id=reverse_id).first()
+    if page is None:
+        page = Page.objects.filter(reverse_id=reverse_id).first()
+    if page is not None and not is_under_generated(page, nairr_page_registry):
+        return None
+    if page is not None:
+        return page.get_draft_object() if hasattr(page, 'get_draft_object') else page
+    return None
+
+
 def _get_or_create_page(spec, language, registered=True, create=True):
     reverse_id = reverse_id_for_slug(spec.slug)
+    page = _find_page_for_spec(spec, language, registered)
     if not create:
-        return find_page_for_registry_slug(spec.slug, language, nairr_page_registry)
-    page = find_page_for_registry_slug(spec.slug, language, nairr_page_registry)
+        return page
     if page:
         return page
     if spec.parent_slug:
