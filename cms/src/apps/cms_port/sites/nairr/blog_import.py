@@ -32,8 +32,8 @@ from apps.cms_port.common.blog_body import populate_blog_post_body_from_html
 from apps.cms_port.common.filer_assets import delete_filer_image_if_unreferenced, import_filer_image
 from apps.cms_port.common.registry_pages import (
     BLOG_APPHOOK,
-    blog_root_stub_reverse_id,
-    is_under_generated,
+    GENERATED_CONTAINER_SLUG,
+    find_page_for_registry_slug,
 )
 from apps.cms_port.sites.nairr import blog_scrape
 from apps.cms_port.sites.nairr.blog_site_config import (
@@ -251,69 +251,27 @@ def ensure_blog_config(target: BlogTarget, language: str) -> BlogConfig:
     return config
 
 
-def _retire_stray_root_news_blog(canonical_page: Page, target: BlogTarget, language: str) -> None:
-    """Remove a mistaken root ``/news/`` blog page when ``news/news`` is canonical."""
-    if target.page_slug != 'news/news':
-        return
-    canonical = canonical_page.get_draft_object() if hasattr(canonical_page, 'get_draft_object') else canonical_page
-    for page in Page.objects.filter(node__parent__isnull=True):
-        draft = page.get_draft_object() if hasattr(page, 'get_draft_object') else page
-        if draft.pk == canonical.pk:
-            continue
-        title = draft.get_title_obj(language)
-        if not title or title.path != 'news':
-            continue
-        if draft.application_urls != BLOG_APPHOOK:
-            continue
-        legacy_ns = draft.application_namespace
-        if legacy_ns:
-            legacy = BlogConfig.objects.filter(namespace=legacy_ns).first()
-            if legacy:
-                ensure_blog_config(target, language)
-                canonical_config = BlogConfig.objects.filter(namespace=target.namespace).first()
-                if canonical_config:
-                    Post.objects.filter(app_config=legacy).update(app_config=canonical_config)
-                    legacy.delete()
-        draft.delete()
-
-
-def _delete_drafts_under_generated(reverse_id: str, registry) -> None:
-    while True:
-        draft = Page.objects.drafts().filter(reverse_id=reverse_id).first()
-        if not draft or not is_under_generated(draft, registry):
-            break
-        draft.delete()
-
-
 def _ensure_registry_page(
     slug: str,
     language: str,
     publisher,
     no_publish: bool,
 ) -> Page:
-    """Ensure a registry page exists on the site-root tree (not under Generated).
+    """Ensure a registered page exists beneath the Generated container.
 
-    Blog pages (``pattern == 'blog'``) use their registry ``reverse_id`` directly, so re-running
-    this finds the same page. Ancestor pages (e.g. the ``News/Events`` section) get a distinct
-    ``blog_root_stub_reverse_id`` instead of the registry's own id, so this root-tree stub never
-    collides with — or gets deleted/recreated alongside — the same slug's page under Generated
-    while that page is still pending editor review.
+    A root page with the same title or reverse id is deliberately never adopted. This keeps
+    blog imports isolated from production pages created by an older port version.
     """
     spec = spec_by_slug(slug)
     if not spec:
         raise ValueError(f'Unknown page slug {slug!r}')
 
-    if spec.pattern == 'blog':
-        reverse_id = page_registry.reverse_id_for_slug(spec.slug)
-        _delete_drafts_under_generated(reverse_id, page_registry)
-    else:
-        reverse_id = blog_root_stub_reverse_id(spec.slug, page_registry)
-
-    existing = Page.objects.drafts().filter(reverse_id=reverse_id).first()
+    reverse_id = page_registry.reverse_id_for_slug(spec.slug)
+    existing = find_page_for_registry_slug(spec.slug, language, page_registry)
     if existing:
-        return existing.get_draft_object() if hasattr(existing, 'get_draft_object') else existing
+        return existing
 
-    parent = None
+    parent = _ensure_generated_container(language, publisher, no_publish)
     if spec.parent_slug:
         parent = _ensure_registry_page(spec.parent_slug, language, publisher, no_publish)
 
@@ -335,9 +293,33 @@ def _ensure_registry_page(
     return page
 
 
+def _ensure_generated_container(language: str, publisher, no_publish: bool) -> Page:
+    reverse_id = page_registry.reverse_id_for_slug(GENERATED_CONTAINER_SLUG)
+    existing = Page.objects.drafts().filter(
+        reverse_id=reverse_id, node__parent__isnull=True
+    ).first()
+    if existing:
+        return existing
+    page = create_page(
+        title='Generated',
+        template='standard.html',
+        language=language,
+        slug=GENERATED_CONTAINER_SLUG,
+        parent=None,
+        reverse_id=reverse_id,
+        created_by=publisher,
+        in_navigation=False,
+        published=False,
+    )
+    if not no_publish:
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore', UserWarning)
+            page = publish_page(page, publisher, language)
+    return page
+
+
 def ensure_blog_page(target: BlogTarget, language: str, publisher, no_publish: bool) -> Page:
     page = _ensure_registry_page(target.page_slug, language, publisher, no_publish)
-    _retire_stray_root_news_blog(page, target, language)
     draft = page.get_draft_object() if hasattr(page, 'get_draft_object') else page
     if draft.application_urls != BLOG_APPHOOK or draft.application_namespace != target.namespace:
         draft.application_urls = BLOG_APPHOOK

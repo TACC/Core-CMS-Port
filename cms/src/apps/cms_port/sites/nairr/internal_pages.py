@@ -12,7 +12,7 @@ from django.contrib.auth import get_user_model
 from cms.api import create_page, publish_page
 from cms.models import Page
 
-from apps.cms_port.common.registry_pages import find_page_for_registry_slug
+from apps.cms_port.common.registry_pages import find_page_for_registry_slug, is_under_generated
 from apps.cms_port.sites.nairr import page_registry as nairr_page_registry
 from apps.cms_port.sites.nairr.page_registry import (
     PageSpec,
@@ -25,7 +25,10 @@ logger = logging.getLogger(__name__)
 GENERATED_CONTAINER_SLUG = 'generated'
 
 # Joomla paths that serve the same page as a registry slug.
-SLUG_ALIASES = {'pilotevents': 'news/events'}
+SLUG_ALIASES = {
+    'pilotevents': 'news/events',
+    'pilotresources': 'opportunities/pilotresources-legacy',
+}
 
 
 def _language_codes() -> set[str]:
@@ -80,26 +83,41 @@ def _blank_spec_for_child(slug):
     return PageSpec(slug, slug.replace('-', ' ').title(), 'standard.html', '', 'empty')
 
 
-def _page_by_reverse_id(reverse_id: str):
+def _generated_container_page():
+    reverse_id = reverse_id_for_slug(GENERATED_CONTAINER_SLUG)
     page = Page.objects.drafts().filter(reverse_id=reverse_id).first()
-    if page:
-        return page
-    return Page.objects.filter(reverse_id=reverse_id).first()
+    return page or Page.objects.filter(reverse_id=reverse_id).first()
+
+
+def _find_page_for_spec(spec, language, registered):
+    if registered:
+        return find_page_for_registry_slug(spec.slug, language, nairr_page_registry)
+    reverse_id = reverse_id_for_slug(spec.slug)
+    page = Page.objects.drafts().filter(reverse_id=reverse_id).first()
+    if page is None:
+        page = Page.objects.filter(reverse_id=reverse_id).first()
+    if page is not None and not is_under_generated(page, nairr_page_registry):
+        return None
+    if page is not None:
+        return page.get_draft_object() if hasattr(page, 'get_draft_object') else page
+    return None
 
 
 def _get_or_create_page(spec, language, registered=True, create=True):
     reverse_id = reverse_id_for_slug(spec.slug)
+    page = _find_page_for_spec(spec, language, registered)
     if not create:
-        return _page_by_reverse_id(reverse_id)
-    page = Page.objects.drafts().filter(reverse_id=reverse_id).first()
+        return page
     if page:
         return page
     if spec.parent_slug:
         parent = _get_or_create_page(spec_by_slug(spec.parent_slug), language)
     else:
-        parent = Page.objects.drafts().filter(
-            reverse_id=reverse_id_for_slug(GENERATED_CONTAINER_SLUG)
-        ).first()
+        parent = _generated_container_page()
+        if parent is None:
+            raise RuntimeError(
+                f'Cannot create internal page {spec.slug!r} without a Generated container.'
+            )
     publisher = get_user_model().objects.filter(is_superuser=True).first()
     page = create_page(
         title=spec.title,

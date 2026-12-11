@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
 
 from apps.cms_port.common.django_site import ensure_portal_cms_site_domain
 from apps.cms_port.site_loader import default_site_id, load_site
@@ -33,6 +34,10 @@ class Command(BaseCommand):
         parser.add_argument('--slug', help='Only this manifest row slug')
 
     def handle(self, *args, **options):
+        with transaction.atomic():
+            return self._handle(*args, **options)
+
+    def _handle(self, *args, **options):
         site_id = (options['site'] or default_site_id()).strip().lower()
         if site_id != 'nairr':
             raise CommandError('Only site nairr is supported for create_blog.')

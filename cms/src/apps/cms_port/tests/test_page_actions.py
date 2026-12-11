@@ -83,7 +83,7 @@ class RefreshTests(TestCase):
         get_user_model().objects.create_superuser(
             'cms_port_refresh_test', 'refresh-test@example.com', 'unused'
         )
-        spec = spec_by_slug('pilotresources-legacy')
+        spec = spec_by_slug('opportunities/pilotresources-legacy')
         with mock.patch('apps.cms_port.sites.nairr.scrape_lib.scrape_one'), \
                 mock.patch('apps.cms_port.sites.nairr.import_pages.populate_page_content'):
             call_command('create_pages', slug=spec.slug, stdout=StringIO())
@@ -91,7 +91,7 @@ class RefreshTests(TestCase):
             Title.objects.filter(page=page).update(title='Stale title')
             old_pk = page.pk
             result = refresh(port_page(page), include_children=False)
-        self.assertEqual(result.refreshed, ['pilotresources-legacy'])
+        self.assertEqual(result.refreshed, ['opportunities/pilotresources-legacy'])
         new = Page.objects.drafts().get(reverse_id=reverse_id_for_slug(spec.slug))
         self.assertNotEqual(new.pk, old_pk)
         self.assertEqual(new.get_title(TEST_LANGUAGE), spec.title)

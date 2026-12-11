@@ -8,7 +8,7 @@ ADDITIONAL_RESOURCES_SNIPPET_TEMPLATE = 'snippets/nairr_additional_resources_lis
 
 
 def additional_resources_snippet_for_page(page_slug: str | None) -> tuple[str, str, str] | None:
-    if page_slug != 'pilotresources-legacy':
+    if page_slug != 'opportunities/pilotresources-legacy':
         return None
     return (
         ADDITIONAL_RESOURCES_SNIPPET_SLUG,
