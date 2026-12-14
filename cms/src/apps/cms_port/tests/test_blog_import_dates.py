@@ -33,6 +33,13 @@ class BlogImportDateTests(SimpleTestCase):
             with self.subTest(value=value):
                 self.assertEqual(_resolve_post_datetime({'date': value}).date(), date(2026, 9, day))
 
+    def test_parse_all_month_abbreviations(self):
+        months = ('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec')
+        for month, abbreviation in enumerate(months, start=1):
+            for value in (abbreviation, abbreviation + '.', abbreviation.lower() + '.', abbreviation.upper()):
+                with self.subTest(value=value):
+                    self.assertEqual(_parse_date(f' {value} 5, 2026 ').date(), date(2026, month, 5))
+
     def test_import_newsletter_rejects_invalid_source_dates(self):
         for fields in ({}, {'date': 'unknown'}, {'date': '2026-02-30'}):
             with self.subTest(fields=fields):

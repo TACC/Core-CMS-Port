@@ -96,7 +96,10 @@ def load_manifest(path: Path) -> list[dict]:
 
 
 def _parse_date(value: str) -> datetime | None:
-    value = re.sub(r'^Sept\.?(?=\s)', 'Sep', value.strip(), flags=re.IGNORECASE)
+    value = re.sub(
+        r'^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\.?(?=\s)',
+        lambda match: match[1][:3], value.strip(), flags=re.IGNORECASE,
+    )
     parsed = parse_datetime(value)
     if parsed:
         return timezone.make_aware(parsed) if timezone.is_naive(parsed) else parsed
