@@ -7,7 +7,7 @@ PROJECTS_BROWSER_API_URL = 'https://submit-nairr.xras.org/current-projects.json'
 
 def projects_browser_snippet_html() -> str:
     """Return the live XRAS projects browser mount and module initialization."""
-    return f'''<div id="projects_browser_app">&nbsp;</div>
+    return f'''<div id="projects_browser_app" class="xras-snippet">&nbsp;</div>
 <script type="module">
 \timport {{renderBrowser}} from "https://esm.sh/@xras/projects-browser";
 
