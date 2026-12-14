@@ -9,11 +9,12 @@ NAIRR_BLOG_APP_CONFIG_OVERRIDES: dict[str, object] = {
     'set_author': False,
 }
 
-# djangocms_blog default paginate size is 10; NAIRR list/grid layouts use 12 per page.
+# News and Project Highlights use 12 per page.
 NAIRR_BLOG_PAGINATE_BY = 12
 
 NAIRR_BLOG_NAMESPACE_APP_CONFIG_OVERRIDES: dict[str, dict[str, object]] = {
     'News': {'paginate_by': NAIRR_BLOG_PAGINATE_BY},
+    'Newsletters': {'paginate_by': 24},
     'Project Highlights': {
         'paginate_by': NAIRR_BLOG_PAGINATE_BY,
         'url_patterns': 'slug',
