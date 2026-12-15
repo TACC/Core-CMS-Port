@@ -37,3 +37,11 @@
 #projects_browser_app .col-sm-3 :is(.fos-select-list, .rbt, select.form-control, input.form-control) {
   width: stretch;
 }
+
+/* To center offset "Loading ..." text */
+@media (min-width: 576px) {
+  .col-sm-9:has(#projectListRow .loadingDiv) {
+    flex: 0 0 50%;
+    max-width: 50%;
+  }
+}
