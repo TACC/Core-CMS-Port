@@ -32,7 +32,7 @@ RESOURCE_CATALOG_FEATURES_BY_PAGE_SLUG = {
 def resource_catalog_snippet_html(feature: str) -> str:
     categories = ', '.join(f'"{name}"' for name in RESOURCE_CATALOG_ALLOWED_CATEGORIES)
     return f'''{{# SEE: {RESOURCE_CATALOG_README_URL} #}}
-<div id="resource_catalog_app">&nbsp;</div>
+<div id="resource_catalog_app" class="xras-snippet">&nbsp;</div>
 <script type="module">
 	import {{renderCatalog}} from "https://esm.sh/@xras/resource-catalog";
 
